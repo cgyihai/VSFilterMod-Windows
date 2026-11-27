@@ -3305,6 +3305,10 @@ void STSStyle::SetDefault()
     mod_grad.clear();
     // patch m007. symbol rotating
     mod_fontOrient = 0;
+    // patch m012. glow
+    mod_glowRadius = 0;
+    mod_glowStrength = 1;
+    mod_rgbSplit = 0;
 #endif
 }
 
@@ -3343,6 +3347,10 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_distort == s.mod_distort
            // patch m011. jitter
            && mod_jitter == s.mod_jitter
+           // patch m012. glow
+           && mod_glowRadius == s.mod_glowRadius
+           && mod_glowStrength == s.mod_glowStrength
+           && mod_rgbSplit == s.mod_rgbSplit
 #endif
            && IsFontStyleEqual(s));
 }
@@ -3404,6 +3412,10 @@ void STSStyle::mod_CopyStyleFrom(STSStyle& s)
     mod_distort = s.mod_distort;
     // patch m011. jitter
     mod_jitter = s.mod_jitter;
+    // patch m012. glow
+    mod_glowRadius = s.mod_glowRadius;
+    mod_glowStrength = s.mod_glowStrength;
+    mod_rgbSplit = s.mod_rgbSplit;
     // font
     charSet = s.charSet;
     fontName = s.fontName;
