@@ -47,6 +47,18 @@ Use VSFilterMod in MPC-BE
 1. run `regsvr32.exe VSFilterMod.dll` with administrator privileges
 2. Select "VSFilter/xy-VSFilter" on the select of Options/Subtitles/Subtitle renderer
 
+### Arc text
+
+`\arc(radius[,angle])` wraps the line baseline onto a circle of `radius`
+output pixels centred on the line anchor (the `\pos` point for positioned
+lines). At angle zero the centre of the line sits on top of the circle and
+glyphs proceed clockwise: short text forms a rainbow arch, long text wraps
+around the full circle disc-style. Positive radius puts text outside the
+circle, negative inside; `\arc120` is shorthand, `\t` animation is
+supported and `\arc0` disables the effect. Text is laid out per character,
+so Latin ligatures/kerning are lost (CJK unaffected); `\fsp` spacing still
+applies along the arc.
+
 ### Effect package (\glowc, \glowa, \iglow, \mblur, \bevel, \clipf)
 
 Additional override tags, all animatable with \t and disabled by a zero value:

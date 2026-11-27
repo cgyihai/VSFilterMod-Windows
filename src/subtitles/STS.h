@@ -221,6 +221,9 @@ public:
     double mod_mblurAngle;
     double mod_bevelSize;
     double mod_bevelStrength;
+    // patch m017. arc text
+    double mod_arcRadius;
+    double mod_arcAngle;
 #endif
 
     STSStyle();
