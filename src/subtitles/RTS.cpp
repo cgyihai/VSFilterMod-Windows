@@ -1146,8 +1146,17 @@ void CWord::Transform(CPoint org)
 {
     double scalex = isOpaqueBox ? 1 : m_style.fontScaleX / 100;
     double scaley = isOpaqueBox ? 1 : m_style.fontScaleY / 100;
-    const double xzoomf = m_scalex * 20000.0;
-    const double yzoomf = m_scaley * 20000.0;
+    double xzoomf = m_scalex * 20000.0;
+    double yzoomf = m_scaley * 20000.0;
+#ifdef _VSMOD // patch m024. true perspective
+    /* \persp(dist): user camera distance in output pixels; see the cross-
+     * platform tree for the unit derivation (dist * 64 * m_scale*). */
+    if(m_style.mod_perspDist > 0)
+    {
+        xzoomf = m_style.mod_perspDist * 64.0 * m_scalex;
+        yzoomf = m_style.mod_perspDist * 64.0 * m_scaley;
+    }
+#endif
 
     double caz = cos((3.1415 / 180) * m_style.fontAngleZ);
     double saz = sin((3.1415 / 180) * m_style.fontAngleZ);
@@ -1177,8 +1186,8 @@ void CWord::Transform(CPoint org)
 
         __m128 __xscale = _mm_set_ps1(scalex);
         __m128 __yscale = _mm_set_ps1(scaley);
-        const __m128 __xzoomf = _mm_set_ps1((float)(m_scalex * 20000.0));
-        const __m128 __yzoomf = _mm_set_ps1((float)(m_scaley * 20000.0));
+        const __m128 __xzoomf = _mm_set_ps1((float)xzoomf);
+        const __m128 __yzoomf = _mm_set_ps1((float)yzoomf);
         const __m128 __1000 = _mm_set_ps1(1000.0f);
 
         __m128 __xsz = _mm_setzero_ps();
@@ -3264,6 +3273,20 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
         }
 #endif
+#ifdef _VSMOD // patch m024. true perspective: must precede the p prefix branch
+        else if(!cmd.Find(L"persp"))
+        {
+            if(cmd.GetLength() > 5)
+            {
+                const WCHAR suffixStart = cmd[5];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(5));
+                    cmd = cmd.Left(5);
+                }
+            }
+        }
+#endif
 #ifdef _VSMOD // patch m021. corner pin: must precede the p prefix branch
         else if(!cmd.Find(L"pin"))
         {
@@ -4378,6 +4401,17 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 style.mod_arcRadius = org.mod_arcRadius;
                 style.mod_arcAngle = org.mod_arcAngle;
             }
+        }
+#endif
+#ifdef _VSMOD // patch m024. true perspective
+        /* \persp(dist): camera distance in output pixels for the frx/fry
+         * projection. \persp0 restores the legacy weak projection. */
+        else if(cmd == L"persp")
+        {
+            double n = CalcAnimation(wcstod(p, NULL), style.mod_perspDist, fAnimate);
+            style.mod_perspDist = !p.IsEmpty()
+                                  ? (n < 0 ? 0 : n > 100000 ? 100000 : n)
+                                      : org.mod_perspDist;
         }
 #endif
 #ifdef _VSMOD // patch m021. corner pin
