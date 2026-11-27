@@ -949,6 +949,14 @@ namespace VapourSynth {
                     lo = _mm_and_si128(lo, lomask);
                     lo = _mm_packus_epi16(lo, lo);
                 }
+                else
+                {
+                    /* BC == 8 never reaches this branch at runtime (the
+                     * constructor memcpy's instead), but the template is
+                     * still instantiated: hi/lo must not stay uninitialized. */
+                    hi = _mm_packus_epi16(buf, buf);
+                    lo = _mm_setzero_si128();
+                }
                 _mm_storel_epi64((__m128i*)dst1, hi);
                 _mm_storel_epi64((__m128i*)dst2, lo);
                 dst1 += 8;
@@ -967,6 +975,11 @@ namespace VapourSynth {
                 {
                     *dst1 = ((*src) >> 8) & 0xff;
                     *dst2 = (*src) & 0xff;
+                }
+                else
+                {
+                    *dst1 = (*src) & 0xff;
+                    *dst2 = 0;
                 }
 
                 dst1 += 1;
