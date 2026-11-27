@@ -35,7 +35,7 @@ colour/alpha tags are not implemented yet.
 
 The \rgb tag shifts the red and blue channels of the text in opposite
 directions (chromatic aberration / glitch). \rgb4 and \rgb(4) are
-equivalent, the distance is in output pixels and may be negative, 	
+equivalent, the distance is in output pixels and may be negative, \t
 animation is supported, and \rgb0 disables it.
 
 Knowing Issues
@@ -88,3 +88,25 @@ point: the first vc colour sits at the centre and blends into the second at
 the cap radius, which is the scaled distance from the centre to the farthest
 box corner; cx/cy are the centre as a UV fraction of the box in screen
 orientation and default to the box centre.
+
+### Track mattes (\matte, \imatte)
+
+A track matte uses one event's silhouette to mask events on a layer above it,
+After Effects style. The matte event itself is hidden; events on the target
+layer render fully - body, outline, shadow, glow and every post-effect - but
+only where the matte is opaque:
+
+```ass
+Dialogue: 0,...,{\pos(320,180)}TEXT        visible base layer
+Dialogue: 1,...,{\pos(320,180)\matte}TEXT  hidden matte copy, masks layer 2
+Dialogue: 2,...,{\pos(320,180)\1vc(...)\rgrad1}WWWWW  gradient shows inside TEXT only
+```
+
+- `\matte` / `\matte1` / `\matte(1)` masks events on layer+1; `\matte2`
+  reaches layer+2 for sparse layer numbering; `\matte0` disables.
+- `\imatte` inverts: the effect shows everywhere except inside the matte.
+- Several matte events on one layer union into a single mask.
+- The mask is the matte's rendered silhouette (shadow, outline and body
+  included); a blur or glow on the matte softens the mask edge accordingly.
+- Everything animates per frame as usual, so moving or \t-transformed mattes
+  and effects stay in sync.
