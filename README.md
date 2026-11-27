@@ -90,6 +90,22 @@ finished bitmap deterministically. \clipf softens any clip of the same line;
 vector clip masks are blurred once after parsing so every drawing path
 inherits the soft edge.
 
+### `\extrude(depth[,angle])` — 3D extrusion
+
+Paints shadow-colour copies of each glyph at 1px steps along the
+extrusion direction (default 45 degrees in screen coordinates),
+forming solid side faces. Colour/alpha follow the shadow style
+(`\4c`/`\4a`); works with zero shadow depth. `\extrude0` disables;
+`\t` animates depth and angle.
+
+### `\echo(count,dx,dy[,falloff])` — motion trail
+
+Composites the fully rendered event at stepped integer offsets,
+alpha scaled by `falloff` per copy (default 0.5), behind the main
+copy. Every effect is captured exactly (glow, gradients, blur).
+`count` caps at 32. `\echo0` disables; `\t` animates all
+parameters. Event-level: the last override block wins for the line.
+
 ### Gradients (\1vc, \vgrad, \rgrad)
 
 The classic \1vc/\2vc/\3vc/\4vc tags interpolate four corner colours
