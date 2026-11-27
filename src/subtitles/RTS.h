@@ -64,6 +64,7 @@ public:
     int m_width, m_ascent, m_descent;
 
     bool m_arcApplied = false; // patch m017. arc text
+    bool m_waveApplied = false;
 
     CWord(STSStyle& style, CStringW str, int ktype, int kstart, int kend, double scalex, double scaley); // str[0] = 0 -> m_fLineBreak = true (in this case we only need and use the height of m_font from the whole class)
     virtual ~CWord();
