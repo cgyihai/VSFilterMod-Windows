@@ -46,3 +46,25 @@ Use VSFilterMod in MPC-BE
 ====
 1. run `regsvr32.exe VSFilterMod.dll` with administrator privileges
 2. Select "VSFilter/xy-VSFilter" on the select of Options/Subtitles/Subtitle renderer
+
+### Effect package (\glowc, \glowa, \iglow, \mblur, \bevel, \clipf)
+
+Additional override tags, all animatable with \t and disabled by a zero value:
+
+```ass
+{\glowc&HBBGGRR&}    glow colour override (default: primary colour)
+{\glowa&HAA&}        glow alpha override (ASS alpha, 00 opaque)
+{\iglow8}            inner glow radius 8 (light bleeding inward from edges)
+{\iglowc&HFFFFFF&}   inner glow colour (default white)
+{\iglowa&HAA&}       inner glow alpha
+{\mblur45,10}        directional motion blur: 45 degrees, 10 output pixels
+{evel2}            smooth bevel/emboss relief, size 2
+{\clipf15}           feathered clip edges, radius 15 (rect, vector, inverse)
+```
+
+Colour tags use ASS BGR hexadecimal notation. \iglow composites after the
+glyph body and never spills outside the glyph interior. \mblur shifts the
+finished bitmap deterministically. \clipf softens any clip of the same line;
+vector clip masks are blurred once after parsing so every drawing path
+inherits the soft edge.
+
