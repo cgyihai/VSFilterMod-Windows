@@ -335,3 +335,262 @@ CSRIAPI csri_rend *csri_renderer_next(csri_rend *prev)
 {
     return 0;
 }
+
+/* -----------------------------------------------------------------------
+ * TypeSub editor integration (interface version 1).
+ *
+ * Self-description of the extension tags this renderer understands beyond
+ * the core ASS override set. Editors (TypeSub) look this symbol up with
+ * GetProcAddress/dlsym after loading the plugin and merge the table into
+ * their autocompletion -- so adding a new tag here never requires an
+ * editor release. The symbol is OPTIONAL: hosts must fall back to their
+ * built-in table when it is absent, and renderers without extensions may
+ * simply not export it.
+ *
+ * Returns a pointer to a static UTF-8 JSON document owned by the plugin,
+ * valid for the plugin's lifetime:
+ *   { "version": 1, "renderer": "<name>",
+ *     "tags": [ { "name": "1img", "signature": "\1img(file[,x,y[,angle]])",
+ *                 "help": "one-line description" }, ... ] }
+ * --------------------------------------------------------------------- */
+CSRIAPI const char *csri_typesub_tags_json(void)
+{
+    return R"json({
+  "version": 1,
+  "renderer": "vsfiltermod-cgyihai",
+  "tags": [
+    {
+      "name": "1img",
+      "signature": "\\1img(file[,x,y[,angle]])",
+      "help": "主体填充位图（路径相对字幕文件）"
+    },
+    {
+      "name": "2img",
+      "signature": "\\2img(file[,x,y[,angle]])",
+      "help": "边框填充位图"
+    },
+    {
+      "name": "3img",
+      "signature": "\\3img(file[,x,y[,angle]])",
+      "help": "阴影填充位图"
+    },
+    {
+      "name": "4img",
+      "signature": "\\4img(file[,x,y[,angle]])",
+      "help": "次要填充位图"
+    },
+    {
+      "name": "1vc",
+      "signature": "\\1vc(&Hc1&,&Hc2&,&Hc3&,&Hc4&)",
+      "help": "主体四角渐变色"
+    },
+    {
+      "name": "2vc",
+      "signature": "\\2vc(&Hc1&,&Hc2&,&Hc3&,&Hc4&)",
+      "help": "边框四角渐变色"
+    },
+    {
+      "name": "3vc",
+      "signature": "\\3vc(&Hc1&,&Hc2&,&Hc3&,&Hc4&)",
+      "help": "阴影四角渐变色"
+    },
+    {
+      "name": "4vc",
+      "signature": "\\4vc(&Hc1&,&Hc2&,&Hc3&,&Hc4&)",
+      "help": "次要四角渐变色"
+    },
+    {
+      "name": "1va",
+      "signature": "\\1va(&Ha1&,&Ha2&,&Ha3&,&Ha4&)",
+      "help": "主体四角渐变透明度"
+    },
+    {
+      "name": "2va",
+      "signature": "\\2va(&Ha1&,&Ha2&,&Ha3&,&Ha4&)",
+      "help": "边框四角渐变透明度"
+    },
+    {
+      "name": "3va",
+      "signature": "\\3va(&Ha1&,&Ha2&,&Ha3&,&Ha4&)",
+      "help": "阴影四角渐变透明度"
+    },
+    {
+      "name": "4va",
+      "signature": "\\4va(&Ha1&,&Ha2&,&Ha3&,&Ha4&)",
+      "help": "次要四角渐变透明度"
+    },
+    {
+      "name": "glow",
+      "signature": "\\glow(radius[,strength])",
+      "help": "文字发光；\\glow20 是半径 20 的简写"
+    },
+    {
+      "name": "rgb",
+      "signature": "\\rgb(distance)",
+      "help": "RGB 色差分离；\\rgb4 是偏移 4 像素的简写"
+    },
+
+    {
+      "name": "vgrad",
+      "signature": "\\vgrad(angle)",
+      "help": "任意角度渐变：配合 \\1vc 使用，前两个颜色为起止色"
+    },
+    {
+      "name": "rgrad",
+      "signature": "\\rgrad(scale[,cx,cy])",
+      "help": "径向渐变：配合 \\1vc 使用，中心色向边缘色辐射；\\rgrad1 简写，\\rgrad0 关闭"
+    },
+    {
+      "name": "glowc",
+      "signature": "\\glowc&HBBGGRR&",
+      "help": "发光颜色覆盖（默认跟随主要颜色）"
+    },
+    {
+      "name": "glowa",
+      "signature": "\\glowa&HAA&",
+      "help": "发光透明度覆盖（00 不透明 FF 透明）"
+    },
+    {
+      "name": "iglow",
+      "signature": "\\iglow(radius[,strength])",
+      "help": "内发光；\\iglow8 是半径 8 的简写；配套 \\iglowc/\\iglowa"
+    },
+    {
+      "name": "mblur",
+      "signature": "\\mblur(angle,length)",
+      "help": "方向动态模糊；\\mblur45,10 沿 45 度拖尾 10 像素"
+    },
+    {
+      "name": "bevel",
+      "signature": "\\bevel(size[,strength])",
+      "help": "斜面浮雕；\\bevel2 是尺寸 2 的简写"
+    },
+    {
+      "name": "matte",
+      "signature": "\\matte[offset]",
+      "help": "轨道遮罩；事件隐藏并作为 layer+offset 层的剪影遮罩，默认 +1"
+    },
+    {
+      "name": "imatte",
+      "signature": "\\imatte[offset]",
+      "help": "反向轨道遮罩；遮罩外部可见"
+    },
+    {
+      "name": "arc",
+      "signature": "\\arc(radius[,angle])",
+      "help": "弧形文字；文字沿以圆心为 \\pos 的圆周排列，\\arc0 关闭"
+    },
+    {
+      "name": "mgrad",
+      "signature": "\\mgrad(c1,c2[,c3,...])",
+      "help": "多色渐变；2-8 个 ASS 十六进制色标沿 vgrad 角度或 rgrad 径向均布，未设置时水平，\\mgrad0 关闭"
+    },
+    {
+      "name": "persp",
+      "signature": "\\persp(dist)",
+      "help": "真透视相机距离（输出像素）；frx/fry 旋转的投影距离，小距离强透视缩短，\\persp0 恢复默认"
+    },
+    {
+      "name": "shadblur",
+      "signature": "\\shadblur(radius)",
+      "help": "阴影独立羽化；与 \\blur 加算，仅作用阴影层，\\shadblur0 关闭"
+    },
+    {
+      "name": "bordblur",
+      "signature": "\\bordblur(radius)",
+      "help": "描边独立羽化；与 \\blur 加算，仅作用描边层，\\bordblur0 关闭"
+    },
+    {
+      "name": "pin",
+      "signature": "\\pin(x1,y1,x2,y2,x3,y3,x4,y4)",
+      "help": "四角钉扎透视；行布局盒四角（自左上顺时针）映射到输出像素四角点，\\pin0 关闭"
+    },
+    {
+      "name": "wave",
+      "signature": "\\wave(amp,freq[,phase])",
+      "help": "波浪文字；字形沿正弦基线排布并随切线旋转，amp/freq 输出像素、phase 度数，\\wave0 关闭"
+    },
+    {
+      "name": "extrude",
+      "signature": "\\extrude(depth[,angle])",
+      "help": "立体挤出；阴影色副本沿方向逐像素层叠，\\extrude0 关闭"
+    },
+    {
+      "name": "echo",
+      "signature": "\\echo(count,dx,dy[,falloff])",
+      "help": "残影拖尾；事件按步进偏移逐副本合成并逐层衰减，\\echo0 关闭"
+    },
+    {
+      "name": "clipf",
+      "signature": "\\clipf(radius)",
+      "help": "羽化裁剪；\\clipf15 柔化矩形/矢量裁剪边缘"
+    },
+    {
+      "name": "jitter",
+      "signature": "\\jitter(left,right,up,down,period[,seed])",
+      "help": "逐帧随机抖动"
+    },
+    {
+      "name": "distort",
+      "signature": "\\distort(x1,y1,x2,y2,x3,y3)",
+      "help": "三点双线性扭曲变形"
+    },
+    {
+      "name": "mover",
+      "signature": "\\mover(x1,y1,x2,y2,alp1,alp2,r1,r2[,t1,t2])",
+      "help": "径向位移（半径+透明度渐变）"
+    },
+    {
+      "name": "moves3",
+      "signature": "\\moves3(x1,y1,x2,y2,x3,y3[,t1,t2])",
+      "help": "二次贝塞尔曲线移动"
+    },
+    {
+      "name": "moves4",
+      "signature": "\\moves4(x1,y1,x2,y2,x3,y3,x4,y4[,t1,t2])",
+      "help": "三次贝塞尔曲线移动"
+    },
+    {
+      "name": "movevc",
+      "signature": "\\movevc(x1,y1[,x2,y2[,t1,t2]])",
+      "help": "移动矢量裁剪"
+    },
+    {
+      "name": "rnd",
+      "signature": "\\rnd(val)",
+      "help": "逐字随机偏移（xyz 同时）"
+    },
+    {
+      "name": "rndx",
+      "signature": "\\rndx(val)",
+      "help": "逐字随机 X 偏移"
+    },
+    {
+      "name": "rndy",
+      "signature": "\\rndy(val)",
+      "help": "逐字随机 Y 偏移"
+    },
+    {
+      "name": "rndz",
+      "signature": "\\rndz(val)",
+      "help": "逐字随机 Z 偏移"
+    },
+    {
+      "name": "z",
+      "signature": "\\z(val)",
+      "help": "Z 轴深度"
+    },
+    {
+      "name": "frs",
+      "signature": "\\frs(deg)",
+      "help": "字符自身朝向旋转"
+    },
+    {
+      "name": "fsc",
+      "signature": "\\fsc(pct)",
+      "help": "等比缩放（x/y 同时）"
+    }
+  ]
+})json";
+}
+
