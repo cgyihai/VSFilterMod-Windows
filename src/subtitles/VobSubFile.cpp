@@ -439,7 +439,13 @@ bool CVobSubFile::ReadIdx(CString fn, int& ver)
             int i = str.Find(buff);
             if(i >= 0)
             {
-                _stscanf(&s[i+_tcslen(buff)], _T("%d, %d (PTS: %d)"), &vobid, &cellid, &celltimestamp);
+                {
+                /* celltimestamp is __int64: %d would write only its low half.
+                 * Scan through an int and widen explicitly. */
+                int pts = 0;
+                if(_stscanf(&s[i+_tcslen(buff)], _T("%d, %d (PTS: %d)"), &vobid, &cellid, &pts) == 3)
+                    celltimestamp = pts;
+            }
             }
 
             continue;
@@ -563,12 +569,25 @@ bool CVobSubFile::ReadIdx(CString fn, int& ver)
         }
         else if(entry == _T("palette"))
         {
+            /* %x into RGBQUAD* was type-punning that only worked by
+             * little-endian accident; scan into ints and unpack explicitly. */
+            unsigned int pal[16];
             if(_stscanf(str, _T("%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x"),
-                        &m_orgpal[0], &m_orgpal[1], &m_orgpal[2], &m_orgpal[3],
-                        &m_orgpal[4], &m_orgpal[5], &m_orgpal[6], &m_orgpal[7],
-                        &m_orgpal[8], &m_orgpal[9], &m_orgpal[10], &m_orgpal[11],
-                        &m_orgpal[12], &m_orgpal[13], &m_orgpal[14], &m_orgpal[15]
+                        &pal[0], &pal[1], &pal[2], &pal[3],
+                        &pal[4], &pal[5], &pal[6], &pal[7],
+                        &pal[8], &pal[9], &pal[10], &pal[11],
+                        &pal[12], &pal[13], &pal[14], &pal[15]
                        ) != 16) fError = true;
+            else
+            {
+                for(int j = 0; j < 16; j++)
+                {
+                    m_orgpal[j].rgbRed = (BYTE)((pal[j] >> 16) & 0xff);
+                    m_orgpal[j].rgbGreen = (BYTE)((pal[j] >> 8) & 0xff);
+                    m_orgpal[j].rgbBlue = (BYTE)(pal[j] & 0xff);
+                    m_orgpal[j].rgbReserved = 0;
+                }
+            }
         }
         else if(entry == _T("custom colors"))
         {
@@ -602,11 +621,22 @@ bool CVobSubFile::ReadIdx(CString fn, int& ver)
             }
             str = str.Mid(i + (int)_tcslen(_T("colors:")));
 
-            RGBQUAD pal[4];
-            if(_stscanf(str, _T("%x,%x,%x,%x"), &pal[0], &pal[1], &pal[2], &pal[3]) != 4)
+            /* Same little-endian type-punning accident as m_orgpal: scan into
+             * ints and unpack explicitly. */
+            unsigned int palv[4];
+            if(_stscanf(str, _T("%x,%x,%x,%x"), &palv[0], &palv[1], &palv[2], &palv[3]) != 4)
             {
                 fError = true;
                 continue;
+            }
+
+            RGBQUAD pal[4];
+            for(int j = 0; j < 4; j++)
+            {
+                pal[j].rgbRed = (BYTE)((palv[j] >> 16) & 0xff);
+                pal[j].rgbGreen = (BYTE)((palv[j] >> 8) & 0xff);
+                pal[j].rgbBlue = (BYTE)(palv[j] & 0xff);
+                pal[j].rgbReserved = 0;
             }
 
             SetCustomPal(pal, tridx);
@@ -2328,7 +2358,10 @@ void CVobSubStream::Open(CString name, BYTE* pData, int len)
             }
         }
         else if(key == _T("fade in/out"))
-            _stscanf(value, _T("%d%, %d%"), &m_fadein, &m_fadeout);
+            /* The original format "%d%, %d%" was malformed (stray %), so scanf
+                * stopped at the first conversion and fadeout was never parsed.
+                * Tolerate optional percent signs and other non-digit junk. */
+            _stscanf(value, _T("%d%*[^0-9]%d"), &m_fadein, &m_fadeout);
         else if(key == _T("time offset"))
             m_toff = _tcstol(value, NULL, 10);
         else if(key == _T("forced subs"))
@@ -2459,13 +2492,13 @@ STDMETHODIMP CVobSubStream::Render(SubPicDesc& spd, REFERENCE_TIME rt, double fp
         SubPic* sp = m_subpics.GetAt(pos);
         if(sp->tStart <= rt && rt < sp->tStop)
         {
-            if(m_img.iIdx != (int)pos)
+            if(m_img.iIdx != (INT_PTR)pos)
             {
                 BYTE* pData = sp->pData.GetData();
                 m_img.Decode(
                     pData, (pData[0] << 8) | pData[1], (pData[2] << 8) | pData[3],
                     m_fCustomPal, m_tridx, m_orgpal, m_cuspal, true);
-                m_img.iIdx = (int)pos;
+                m_img.iIdx = (INT_PTR)pos;
             }
 
             return __super::Render(spd, bbox);

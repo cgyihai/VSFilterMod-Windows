@@ -62,7 +62,11 @@ private:
     void TrimSubImage();
 
 public:
-    int iLang, iIdx;
+    int iLang;
+    /* iIdx doubles as a decode-cache key: CVobSubFile stores an integer frame
+     * index, CVobSubStream stores a list POSITION. It must be pointer-sized or
+     * the POSITION truncates on x64 and distinct frames can compare equal. */
+    INT_PTR iIdx;
     bool fForced;
     __int64 start, delay;
     CRect rect;

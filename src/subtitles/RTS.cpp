@@ -1484,10 +1484,21 @@ bool CText::CreatePath()
     {
         bool bFirstPath = true;
 
-        for(LPCWSTR s = m_str; *s; s++)
+        for(LPCWSTR s = m_str; *s;)
         {
+            /* Advance whole code points: measuring or drawing a lone surrogate
+             * half renders a broken glyph for non-BMP text. */
+            int charLen = 1;
+            if(s[1])
+            {
+                const unsigned wc = (unsigned)(unsigned short)s[0];
+                const unsigned wc2 = (unsigned)(unsigned short)s[1];
+                if(wc >= 0xD800 && wc <= 0xDBFF && wc2 >= 0xDC00 && wc2 <= 0xDFFF)
+                    charLen = 2;
+            }
+
             CSize extent;
-            if(!GetTextExtentPoint32W(g_hDC, s, 1, &extent))
+            if(!GetTextExtentPoint32W(g_hDC, s, charLen, &extent))
             {
                 SelectFont(g_hDC, hOldFont);
                 ASSERT(0);
@@ -1496,10 +1507,11 @@ bool CText::CreatePath()
 
             PartialBeginPath(g_hDC, bFirstPath);
             bFirstPath = false;
-            TextOutW(g_hDC, 0, 0, s, 1);
+            TextOutW(g_hDC, 0, 0, s, charLen);
             PartialEndPath(g_hDC, width, 0);
 
             width += extent.cx + (int)m_style.fontSpacing;
+            s += charLen;
         }
     }
     else
