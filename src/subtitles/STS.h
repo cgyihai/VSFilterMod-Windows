@@ -171,12 +171,17 @@ public:
         int x0bytes;
         int x1bytes;
         double fx;
+        /* false when the texture coordinate falls outside the image. Only
+         * the fit modes (\5img-\7img) produce those: unlike \1img-\4img they
+         * do not wrap, so out-of-range samples render transparent. */
+        bool valid;
     };
     struct ImgTexY
     {
         const BYTE* row0;
         const BYTE* row1;
         double fy;
+        bool valid;
     };
     std::vector<ImgTexX> imgTexX[4];
     std::vector<ImgTexY> imgTexY[4];
