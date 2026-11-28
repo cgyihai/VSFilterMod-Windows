@@ -307,6 +307,8 @@ public:
     double mod_bevelSize;
     double mod_bevelStrength;
     // patch m017. arc text
+    int         mod_pathEnabled;
+    CStringW    mod_pathStr;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;
