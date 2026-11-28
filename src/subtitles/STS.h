@@ -22,6 +22,8 @@
 #pragma once
 
 #include <functional>
+#include <memory>
+#include <vector>
 
 #include <atlcoll.h>
 #include <wxutil.h>
@@ -132,10 +134,42 @@ public:
 
     int clipDiff;
 
+// patch m025. line-level image textures: imgScale* are persistent style
+// state; the line/base fields are per-render state populated by RTS and
+// Rasterizer respectively. All positions are in eighth pixels.
+    double      imgScaleX;
+    double      imgScaleY;
+    long long   imgLineLeft8;
+    long long   imgLineBottom8;
+    long long   imgBaseX8;
+    long long   imgBaseY8;
+
+    /* Per-overlay image texture sampling state. The horizontal texel indices
+     * and fraction depend only on the output column; the vertical rows and
+     * fraction depend only on the output row. Computing them once per axis
+     * instead of once per pixel is bit-identical because each element uses
+     * exactly the same double expression as before. These are renderer scratch
+     * data, not persistent style state. */
+    struct ImgTexX
+    {
+        int x0bytes;
+        int x1bytes;
+        double fx;
+    };
+    struct ImgTexY
+    {
+        const BYTE* row0;
+        const BYTE* row1;
+        double fy;
+    };
+    std::vector<ImgTexX> imgTexX[4];
+    std::vector<ImgTexY> imgTexY[4];
+
     MOD_GRADIENT();
     bool operator == (MOD_GRADIENT& mg);
 
     void clear();
+    void prepareImageTextureCache(int drawWidth, int drawHeight);
     DWORD getmixcolor(int tx, int ty, int i);
 };
 #endif

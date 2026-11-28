@@ -1406,7 +1406,7 @@ void Rasterizer::Draw_Grad_noAlpha_spFF_Body_0(RasterizerNfo& rnfo)
     double hfull = (double)rnfo.h;
     byte* s = rnfo.s;
     DWORD* dst = rnfo.dst;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int typ = rnfo.typ;
@@ -1426,7 +1426,7 @@ void Rasterizer::Draw_Grad_noAlpha_spFF_noBody_0(RasterizerNfo& rnfo)
     double hfull = (double)rnfo.h;
     byte* src = rnfo.src;
     DWORD* dst = rnfo.dst;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int typ = rnfo.typ;
@@ -1445,7 +1445,7 @@ void Rasterizer::Draw_Grad_noAlpha_spFF_noBody_0(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_noAlpha_sp_Body_0(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
 
     byte* s = rnfo.s;
     DWORD* dst = rnfo.dst;
@@ -1468,7 +1468,7 @@ void Rasterizer::Draw_Grad_noAlpha_sp_Body_0(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_noAlpha_sp_noBody_0(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
 
     byte* src = rnfo.src;
     DWORD* dst = rnfo.dst;
@@ -1493,7 +1493,7 @@ void Rasterizer::Draw_Grad_Alpha_spFF_Body_0(RasterizerNfo& rnfo)
     double hfull = (double)rnfo.h;
     byte* s = rnfo.s;
     DWORD* dst = rnfo.dst;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int typ = rnfo.typ;
@@ -1513,7 +1513,7 @@ void Rasterizer::Draw_Grad_Alpha_spFF_noBody_0(RasterizerNfo& rnfo)
     double hfull = (double)rnfo.h;
     byte* src = rnfo.src;
     DWORD* dst = rnfo.dst;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int typ = rnfo.typ;
@@ -1531,7 +1531,7 @@ void Rasterizer::Draw_Grad_Alpha_spFF_noBody_0(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_Alpha_sp_Body_0(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int gran = min(rnfo.sw[3] + 1 - rnfo.xo, rnfo.w);
@@ -1555,7 +1555,7 @@ void Rasterizer::Draw_Grad_Alpha_sp_Body_0(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_Alpha_sp_noBody_0(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int gran = min(rnfo.sw[3] + 1 - rnfo.xo, rnfo.w);
@@ -1580,7 +1580,7 @@ void Rasterizer::Draw_Grad_Alpha_sp_noBody_0(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_noAlpha_spFF_Body_sse2(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     int typ = rnfo.typ;
 
     byte* s = rnfo.s;
@@ -1600,7 +1600,7 @@ void Rasterizer::Draw_Grad_noAlpha_spFF_Body_sse2(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_noAlpha_spFF_noBody_sse2(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     int typ = rnfo.typ;
 
     byte* src = rnfo.src;
@@ -1621,7 +1621,7 @@ void Rasterizer::Draw_Grad_noAlpha_spFF_noBody_sse2(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_noAlpha_sp_Body_sse2(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
 
     byte* s = rnfo.s;
     DWORD* dst = rnfo.dst;
@@ -1643,7 +1643,7 @@ void Rasterizer::Draw_Grad_noAlpha_sp_Body_sse2(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_noAlpha_sp_noBody_sse2(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
 
     byte* src = rnfo.src;
     DWORD* dst = rnfo.dst;
@@ -1668,7 +1668,7 @@ void Rasterizer::Draw_Grad_Alpha_spFF_Body_sse2(RasterizerNfo& rnfo)
     double hfull = (double)rnfo.h;
     byte* s = rnfo.s;
     DWORD* dst = rnfo.dst;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int typ = rnfo.typ;
@@ -1689,7 +1689,7 @@ void Rasterizer::Draw_Grad_Alpha_spFF_noBody_sse2(RasterizerNfo& rnfo)
     double hfull = (double)rnfo.h;
     byte* src = rnfo.src;
     DWORD* dst = rnfo.dst;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     int typ = rnfo.typ;
@@ -1707,7 +1707,7 @@ void Rasterizer::Draw_Grad_Alpha_spFF_noBody_sse2(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_Alpha_sp_Body_sse2(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     byte* s = rnfo.s;
@@ -1730,7 +1730,7 @@ void Rasterizer::Draw_Grad_Alpha_sp_Body_sse2(RasterizerNfo& rnfo)
 void Rasterizer::Draw_Grad_Alpha_sp_noBody_sse2(RasterizerNfo& rnfo)
 {
     double hfull = (double)rnfo.h;
-    MOD_GRADIENT mod_grad = rnfo.mod_grad;
+    MOD_GRADIENT& mod_grad = rnfo.mod_grad;
     MOD_MOVEVC mod_vc = rnfo.mod_vc;
 
     byte* src = rnfo.src;
@@ -1847,6 +1847,19 @@ CRect Rasterizer::Draw(SubPicDesc& spd, CRect& clipRect, byte* pAlphaMask, int x
     rnfo.mod_grad.yoffset = yo;
     rnfo.typ = typ;
     rnfo.mod_grad.clipDiff = clipRect.bottom < yBeforeClip + mOverlayHeight ? yBeforeClip + mOverlayHeight - clipRect.bottom : 0;
+    /* xsub/ysub carry the word's absolute screen position in eighth pixels;
+     * mOffset* subtracted the rasterisation phase when the overlay was built,
+     * so add the low three bits back to recover the continuous overlay origin.
+     * Using the already rounded x/y here would quantise that position away. */
+    const long long overlayLeft8 = (long long)xsub + mOffsetX + (xsub & 7);
+    const long long overlayBottom8 = (long long)ysub + mOffsetY + (ysub & 7) + (long long)(mOverlayHeight - 1) * 8;
+    rnfo.mod_grad.imgBaseX8 = overlayLeft8 - rnfo.mod_grad.imgLineLeft8;
+    rnfo.mod_grad.imgBaseY8 = rnfo.mod_grad.imgLineBottom8 - overlayBottom8;
+    /* The horizontal texture coordinate is invariant down a column and the
+     * vertical one invariant across a row. Precomputing those two axes once
+     * for this clipped overlay is bit-identical and removes the expensive
+     * wrap/scale computation from the per-pixel loop. */
+    rnfo.mod_grad.prepareImageTextureCache(w, h);
 #else
     // The complex "vector clip mask" I think.
     rnfo.am = pAlphaMask + spd.w * y + x;
