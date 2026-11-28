@@ -3339,6 +3339,8 @@ void STSStyle::SetDefault()
     mod_reflectStrength = 0;
     mod_reflectGap = 2;
     mod_reflectFade = 0;
+    mod_glitchIntensity = 0;
+    mod_glitchSpeed = 12;
     mod_echoDx = 2;
     mod_echoDy = 0;
     mod_echoFalloff = 0.5;
@@ -3414,6 +3416,8 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_reflectStrength == s.mod_reflectStrength
            && mod_reflectGap == s.mod_reflectGap
            && mod_reflectFade == s.mod_reflectFade
+           && mod_glitchIntensity == s.mod_glitchIntensity
+           && mod_glitchSpeed == s.mod_glitchSpeed
            && mod_echoDx == s.mod_echoDx
            && mod_echoDy == s.mod_echoDy
            && mod_echoFalloff == s.mod_echoFalloff
@@ -3514,6 +3518,8 @@ void STSStyle::mod_CopyStyleFrom(STSStyle& s)
     mod_reflectStrength = s.mod_reflectStrength;
     mod_reflectGap = s.mod_reflectGap;
     mod_reflectFade = s.mod_reflectFade;
+    mod_glitchIntensity = s.mod_glitchIntensity;
+    mod_glitchSpeed = s.mod_glitchSpeed;
     mod_echoDx = s.mod_echoDx;
     mod_echoDy = s.mod_echoDy;
     mod_echoFalloff = s.mod_echoFalloff;
