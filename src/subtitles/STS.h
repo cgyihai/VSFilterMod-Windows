@@ -309,6 +309,9 @@ public:
     // patch m017. arc text
     int         mod_pathEnabled;
     CStringW    mod_pathStr;
+    double      mod_cylRadius;
+    double      mod_cylAngle;
+    double      mod_cylSpeed;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;

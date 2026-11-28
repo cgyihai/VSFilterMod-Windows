@@ -1108,7 +1108,7 @@ bool CWord::Append(CWord* w)
     /* patch m017. arc text: arc layout assigns each glyph its own
      * rotation from its horizontal position, so single-character
      * words must never be compacted back into a run. */
-    if(m_style.mod_arcRadius != 0 || m_style.mod_waveAmp != 0 || m_style.mod_pathEnabled) return(false);
+    if(m_style.mod_arcRadius != 0 || m_style.mod_waveAmp != 0 || m_style.mod_pathEnabled || m_style.mod_cylRadius != 0) return(false);
 #ifdef _VSMOD // patch m029. typewriter text
     /* Typewriter characters carry individual reveal times and must never be
      * compacted back into a run either. */
@@ -2287,6 +2287,33 @@ static inline void ApplyPathToWord(CWord* w, const ModPathData& pd, int x0, int 
 
 #endif
 
+#ifdef _VSMOD // patch m036. cylinder text
+/* \cyl(radius[,angle[,speed]]): wrap the line baseline onto a vertical-axis
+ * cylinder. See the cross-platform tree for the full design notes. */
+static inline void ApplyCylToWord(CWord* w, int x0, int lineWidth, int penx,
+                                  REFERENCE_TIME rt, int& x, int& y, CPoint& org)
+{
+    const double R = w->m_style.mod_cylRadius;
+    if(R == 0) return;
+    const double R8 = R * 8.0;
+    const double centerX = x0 + lineWidth / 2.0;
+    const double mx = penx + w->m_width / 2.0;
+    const double u = mx - centerX;
+    const double rot = w->m_style.mod_cylAngle
+                     + w->m_style.mod_cylSpeed * ((double)rt / 10000000.0);
+    const double theta = u / R8 + rot * (3.14159265358979323846 / 180.0);
+    const double xc = centerX + R8 * sin(theta);
+    const double dx = xc - mx;
+    x += (int)floor(dx + 0.5);
+    if(!w->m_cylApplied)
+    {
+        w->m_style.fontAngleY += theta * (180.0 / 3.14159265358979323846);
+        w->m_cylApplied = true;
+    }
+    org.x = (int)floor(mx + dx + 0.5);
+}
+
+#endif
 /* patch m017. arc text: the line baseline wraps onto a circle of radius
  * mod_arcRadius output pixels. The circle centre is the anchor point of the
  * line (for \pos-positioned lines, exactly the \pos point); the baseline
@@ -2435,6 +2462,9 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
                 ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
                 ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
             }
+#ifdef _VSMOD // patch m036. cylinder text
+            ApplyCylToWord(w, arcX0, m_width, p.x, rt, x, y, worg);
+#endif
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
             {
@@ -2611,6 +2641,9 @@ CRect CLine::PaintOutline(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CP
                 ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
                 ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
             }
+#ifdef _VSMOD // patch m036. cylinder text
+            ApplyCylToWord(w, arcX0, m_width, p.x, rt, x, y, worg);
+#endif
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
             {
@@ -2801,6 +2834,9 @@ CRect CLine::PaintBody(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPoin
             ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
             ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
         }
+#ifdef _VSMOD // patch m036. cylinder text
+            ApplyCylToWord(w, arcX0, m_width, p.x, rt, x, y, worg);
+#endif
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
             {
@@ -3467,7 +3503,7 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
             /* Arc layout rotates each glyph independently, which only makes
              * sense for single-character words: split the run. Kerning and
              * ligatures are lost (documented); CJK text is unaffected. */
-            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0 || style.mod_pathEnabled)
+            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0 || style.mod_pathEnabled || style.mod_cylRadius != 0)
             {
                 for(int k = i; k < j; k++)
                 {
@@ -3773,6 +3809,8 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(!cmd.Find(L"clip"))
             ;
         else if(!cmd.Find(L"crt"))
+            ;
+        else if(!cmd.Find(L"cyl"))
             ;
         else if(!cmd.Find(L"c"))
             params.Add(cmd.Mid(1).Trim(L"&H")), cmd = cmd.Left(1);
@@ -4934,6 +4972,31 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             {
                 style.mod_pathEnabled = 0;
                 style.mod_pathStr.Empty();
+            }
+#endif
+        }
+        else if(cmd == L"cyl")
+        {
+#ifdef _VSMOD // patch m036. cylinder text
+            if(params.GetCount() > 0)
+            {
+                const double radius = wcstod(params[0], NULL);
+                const double angle = params.GetCount() > 1 ? wcstod(params[1], NULL) : 0.0;
+                const double speed = params.GetCount() > 2 ? wcstod(params[2], NULL) : 0.0;
+                double nr = CalcAnimation(radius, style.mod_cylRadius, fAnimate);
+                const double na = CalcAnimation(angle, style.mod_cylAngle, fAnimate);
+                const double ns = CalcAnimation(speed, style.mod_cylSpeed, fAnimate);
+                if(nr < 0) nr = 0;
+                if(nr > 4096) nr = 4096;
+                style.mod_cylRadius = nr;
+                style.mod_cylAngle = na;
+                style.mod_cylSpeed = ns;
+            }
+            else
+            {
+                style.mod_cylRadius = 0;
+                style.mod_cylAngle = 0;
+                style.mod_cylSpeed = 0;
             }
 #endif
         }
