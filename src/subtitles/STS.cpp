@@ -1413,9 +1413,9 @@ bool CSimpleTextSubtitle::LoadEfile(CString& img, CString m_fn)
 
     // load png image
     MOD_PNGIMAGE t_temp;
-    if(t_temp.initImage(pData.m_p, m_fn)) // save path
+    if(t_temp.initImage(pData.m_p, (size_t)datalen, m_fn)) // save path
     {
-        mod_images.Add(t_temp);
+        mod_images.push_back(t_temp);
     }
     return(true);
 }
@@ -2189,7 +2189,11 @@ void CSimpleTextSubtitle::Empty()
     RemoveAll();
     m_sver = 3;
 
-#ifdef _VSMOD // indexing
+#ifdef _VSMOD
+    /* Drop the filename cache as well as the styles. Cached subtitles are
+     * already gone in CRenderedTextSubtitle::Empty(), so this normally drops
+     * the last shared reference to decoded PNG pixels. */
+    mod_images.clear();
 #ifdef INDEXING
     if(ind_size>0)
     {
@@ -3712,20 +3716,35 @@ MOD_PNGIMAGE::MOD_PNGIMAGE()
     alpha = 0xFF;
 }
 
-// read embedded graphics
-void png_default_read_edata(png_structp png_ptr, png_bytep data, png_size_t length)
+/* Reader state for a PNG held in memory. The old implementation advanced the
+ * cursor without knowing the attachment length and could read beyond the end
+ * of a truncated embedded graphic. */
+struct MOD_PNGMEMSRC
 {
-    png_size_t check;
+    const BYTE* cur;
+    const BYTE* end;
+};
 
-    if(png_ptr->io_ptr == NULL)
+static void png_read_from_memory(png_structp png_ptr, png_bytep data, png_size_t length)
+{
+    MOD_PNGMEMSRC* src = (MOD_PNGMEMSRC*)png_get_io_ptr(png_ptr);
+    if (!src) {
+        png_error(png_ptr, "no PNG source");
         return;
+    }
+    if ((png_size_t)(src->end - src->cur) < length) {
+        png_error(png_ptr, "truncated PNG");
+        return;
+    }
+    memcpy(data, src->cur, length);
+    src->cur += length;
+}
 
-    BYTE* eldata = (BYTE*)png_ptr->io_ptr;
-
-    // read from memory
-    memcpy(data, eldata, length);
-    eldata += length;
-    png_ptr->io_ptr = (png_voidp)eldata;
+static void png_read_from_stdio(png_structp png_ptr, png_bytep data, png_size_t length)
+{
+    FILE* fp = (FILE*)png_get_io_ptr(png_ptr);
+    if (!fp || fread(data, 1, length, fp) != length)
+        png_error(png_ptr, "short read");
 }
 
 bool MOD_PNGIMAGE::operator == (MOD_PNGIMAGE& png)
@@ -3735,64 +3754,70 @@ bool MOD_PNGIMAGE::operator == (MOD_PNGIMAGE& png)
            && yoffset == png.yoffset);
 }
 
-bool MOD_PNGIMAGE::processData(png_structp png_ptr)
+bool MOD_PNGIMAGE::processData(png_structp png_ptr, png_infop info_ptr)
 {
-    png_uint_32 color_type;
-    png_uint_32 bit_depth;
-
-    png_infop info_ptr;
-    int number_of_passes;
-
-    /* initialize stuff */
-    info_ptr = png_create_info_struct(png_ptr);
-    if(!info_ptr) return false;  // png_create_info_struct failed
-
-    if(setjmp(png_jmpbuf(png_ptr))) return false;  // Error during init_io
+    if (setjmp(png_jmpbuf(png_ptr))) { freeImage(); return false; }
 
     png_set_sig_bytes(png_ptr, 8);
-
     png_read_info(png_ptr, info_ptr);
 
-    width = info_ptr->width;
-    height = info_ptr->height;
-    color_type = info_ptr->color_type;
-    bit_depth = info_ptr->bit_depth;
+    width      = (int)png_get_image_width(png_ptr, info_ptr);
+    height     = (int)png_get_image_height(png_ptr, info_ptr);
+    color_type = png_get_color_type(png_ptr, info_ptr);
+    bit_depth  = png_get_bit_depth(png_ptr, info_ptr);
 
-    // palette
-    if(color_type == PNG_COLOR_TYPE_PALETTE)
+    if (width <= 0 || height <= 0) return false;
+
+    if (color_type == PNG_COLOR_TYPE_PALETTE)
         png_set_palette_to_rgb(png_ptr);
 
-    // expand to 8 bits
-    if(color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8)
+    if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8)
         png_set_expand_gray_1_2_4_to_8(png_ptr);
 
-    if(png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS))
+    if (png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS))
         png_set_tRNS_to_alpha(png_ptr);
 
-    // Strip 16 bit depth files to 8 bit depth
-    if(bit_depth == 16)
+    if (bit_depth == 16)
         png_set_strip_16(png_ptr);
 
-    // ARGB -> RGBA
-//	if (color_type == PNG_COLOR_TYPE_RGB_ALPHA)
-//        png_set_swap_alpha(png_ptr);
-
-    // grayscale -> RGB
-    if(color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
+    if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
         png_set_gray_to_rgb(png_ptr);
 
-    number_of_passes = png_set_interlace_handling(png_ptr);
+    png_set_interlace_handling(png_ptr);
     png_read_update_info(png_ptr, info_ptr);
 
-    /* read file */
-    if(setjmp(png_jmpbuf(png_ptr))) return false;  // Error during read_image
+    const png_size_t rowbytes = png_get_rowbytes(png_ptr, info_ptr);
+    bpp = (int)(rowbytes / (png_size_t)width);
 
-    bpp = info_ptr->rowbytes / width;
-    pointer = (png_bytep*) malloc(sizeof(png_bytep) * height);
-    for(int y = 0; y < height; y++)
-        pointer[y] = (png_byte*) malloc(info_ptr->rowbytes);
+    if ((size_t)height > (size_t)-1 / (size_t)rowbytes) return false;
 
-    png_read_image(png_ptr, pointer);
+    /* Keep the decoded rows contiguous. Besides reducing thousands of small
+     * allocations for large textures, this gives the sampler better memory
+     * locality. Ownership is shared: mod_images, styles and rasterized word
+     * copies all reference the same allocation safely. */
+    freeImage();
+    MOD_PNGPIXELS* newPixels = new (std::nothrow) MOD_PNGPIXELS;
+    if (!newPixels) return false;
+
+    try
+    {
+        newPixels->data.resize((size_t)rowbytes * (size_t)height);
+        newPixels->rows.resize((size_t)height);
+    }
+    catch (...)
+    {
+        delete newPixels;
+        return false;
+    }
+
+    for (int y = 0; y < height; y++)
+        newPixels->rows[(size_t)y] = newPixels->data.data() + (size_t)rowbytes * (size_t)y;
+
+    /* libpng reports decode errors by longjmp, bypassing local C++ owners.
+     * Transfer ownership to the member before entering png_read_image. */
+    pixels.reset(newPixels);
+    pointer = pixels->rows.data();
+    png_read_image(png_ptr, pixels->rows.data());
     return true;
 }
 
@@ -3800,58 +3825,74 @@ bool MOD_PNGIMAGE::initImage(CString m_fn)
 {
     if((m_fn == filename) && (pointer != NULL)) return true; // already loaded
 
-    char header[8];	// 8 is the maximum size that can be check
-    png_structp png_ptr;
-
     filename = m_fn;
 
-    FILE *fp = _wfopen(CT2WEX<>(m_fn, CP_THREAD_ACP), L"rb");
+    FILE* fp = _wfopen(CT2WEX<>(m_fn, CP_THREAD_ACP), L"rb");
+    if (!fp) return false;
+
+    char header[8];
     bool retVal = false;
+    png_structp png_ptr = NULL;
+    png_infop info_ptr = NULL;
+
     do
     {
-        if (!fp) // File could not be opened for reading
-            break;
-
-        fread(header, 1, 8, fp);
-        if (png_sig_cmp((png_bytep)header, 0, 8)) // File is not recognized as a PNG file
-            break;
+        if (fread(header, 1, 8, fp) != 8) break;
+        if (png_sig_cmp((png_bytep)header, 0, 8)) break;  // not a PNG
 
         png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-        if (!png_ptr) // png_create_read_struct failed
-            break;
+        if (!png_ptr) break;
 
-        png_init_io(png_ptr, fp);
-        retVal = processData(png_ptr);
+        info_ptr = png_create_info_struct(png_ptr);
+        if (!info_ptr) break;
+
+        /* Not png_init_io(): libpng may be a separate shared library with its
+         * own C runtime, and a FILE* does not survive that boundary. */
+        png_set_read_fn(png_ptr, (png_voidp)fp, &png_read_from_stdio);
+        retVal = processData(png_ptr, info_ptr);
     } while (false);
-    if (fp)
-        fclose(fp);
+
+    if (png_ptr) png_destroy_read_struct(&png_ptr, info_ptr ? &info_ptr : NULL, NULL);
+    fclose(fp);
     return retVal;
 }
 
-bool MOD_PNGIMAGE::initImage(BYTE* data, CString m_fn)
+bool MOD_PNGIMAGE::initImage(BYTE* data, size_t len, CString m_fn)
 {
     if((m_fn == filename) && (pointer != NULL)) return true; // already loaded
-    if(data == NULL) return false; // not loaded
-
-    char header[8];	// 8 is the maximum size that can be check
-    png_structp png_ptr;
+    if(data == NULL || len <= 8) return false;
 
     filename = m_fn;
 
-    memcpy(header, data, 8);
-    if(png_sig_cmp((png_bytep)header, 0, 8)) return false;  // File is not recognized as a PNG file
+    if (png_sig_cmp((png_bytep)data, 0, 8)) return false;  // not a PNG
 
-    data += 8; // don't forget modify pointer
-    png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if(!png_ptr) return false;  // png_create_read_struct failed
+    MOD_PNGMEMSRC src;
+    src.cur = data + 8;          // the signature is consumed up front
+    src.end = data + len;
 
-    png_set_read_fn(png_ptr, (png_voidp)data, &png_default_read_edata);
-    return processData(png_ptr);
+    png_structp png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (!png_ptr) return false;
+
+    png_infop info_ptr = png_create_info_struct(png_ptr);
+    if (!info_ptr) {
+        png_destroy_read_struct(&png_ptr, NULL, NULL);
+        return false;
+    }
+
+    png_set_read_fn(png_ptr, (png_voidp)&src, &png_read_from_memory);
+    const bool ok = processData(png_ptr, info_ptr);
+
+    png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
+    return ok;
 }
 
 void MOD_PNGIMAGE::freeImage()
 {
-    if(pointer != NULL) delete [] pointer;
+    /* Other MOD_PNGIMAGE copies may still reference the same decoded pixels;
+     * resetting only drops this reference. The shared storage releases the
+     * contiguous block and row table when the last copy goes away. */
+    pixels.reset();
+    pointer = NULL;
 }
 
 MOD_GRADIENT::MOD_GRADIENT()
