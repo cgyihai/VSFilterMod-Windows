@@ -99,6 +99,10 @@
       <Command>call "$(ProjectDir)..\..\tools\gen_git_version.cmd" "$(ProjectDir)"</Command>
       <Message>Generating git revision header</Message>
     </PreBuildEvent>
+    <PostBuildEvent>
+      <Command>call "$(ProjectDir)..\..\tools\gen_typesub_tags.cmd" "$(ProjectDir)" "$(OutDir)"</Command>
+      <Message>Generating TypeSub editor tag metadata</Message>
+    </PostBuildEvent>
     <ClCompile>
       <PreprocessorDefinitions>WIN32;NDEBUG;ISOLATION_AWARE_ENABLED;_WIN32_WINNT=0x0600;_VSMOD;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>..\..\include;..\BaseClasses;..\libpng;..\zlib;..\..\vapoursynth\sdk\include\vapoursynth;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -127,6 +131,10 @@
       <Command>call "$(ProjectDir)..\..\tools\gen_git_version.cmd" "$(ProjectDir)"</Command>
       <Message>Generating git revision header</Message>
     </PreBuildEvent>
+    <PostBuildEvent>
+      <Command>call "$(ProjectDir)..\..\tools\gen_typesub_tags.cmd" "$(ProjectDir)" "$(OutDir)"</Command>
+      <Message>Generating TypeSub editor tag metadata</Message>
+    </PostBuildEvent>
     <ClCompile>
       <PreprocessorDefinitions>WIN32;DEBUG;ISOLATION_AWARE_ENABLED;_WIN32_WINNT=0x0600;_VSMOD;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>..\..\include;..\BaseClasses;..\libpng;..\zlib;..\..\vapoursynth\sdk\include\vapoursynth;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -157,6 +165,10 @@
       <Command>call "$(ProjectDir)..\..\tools\gen_git_version.cmd" "$(ProjectDir)"</Command>
       <Message>Generating git revision header</Message>
     </PreBuildEvent>
+    <PostBuildEvent>
+      <Command>call "$(ProjectDir)..\..\tools\gen_typesub_tags.cmd" "$(ProjectDir)" "$(OutDir)"</Command>
+      <Message>Generating TypeSub editor tag metadata</Message>
+    </PostBuildEvent>
     <ClCompile>
       <PreprocessorDefinitions>NDEBUG;ISOLATION_AWARE_ENABLED;_WIN32_WINNT=0x0600;_VSMOD;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>..\..\include;..\BaseClasses;..\libpng;..\zlib;..\..\vapoursynth\sdk\include\vapoursynth;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -184,6 +196,10 @@
       <Command>call "$(ProjectDir)..\..\tools\gen_git_version.cmd" "$(ProjectDir)"</Command>
       <Message>Generating git revision header</Message>
     </PreBuildEvent>
+    <PostBuildEvent>
+      <Command>call "$(ProjectDir)..\..\tools\gen_typesub_tags.cmd" "$(ProjectDir)" "$(OutDir)"</Command>
+      <Message>Generating TypeSub editor tag metadata</Message>
+    </PostBuildEvent>
     <ClCompile>
       <PreprocessorDefinitions>NDEBUG;ISOLATION_AWARE_ENABLED;_WIN32_WINNT=0x0600;_VSMOD;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>..\..\include;..\BaseClasses;..\libpng;..\zlib;..\..\vapoursynth\sdk\include\vapoursynth;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -211,7 +227,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Copy.cpp" />
-    <ClCompile Include="csriapi.cpp" />
+    <ClCompile Include="csriapi.cpp">
+      <!-- csriapi.cpp embeds the TypeSub tag metadata as a UTF-8 JSON
+           document; without /utf-8 MSVC reads the BOM-less source as the
+           system codepage and corrupts individual non-ASCII bytes. -->
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="DirectVobSub.cpp" />
     <ClCompile Include="DirectVobSubFilter.cpp" />
     <ClCompile Include="DirectVobSubPropPage.cpp" />

@@ -1,3 +1,5 @@
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
+
 Usage
 =====
 
@@ -30,8 +32,7 @@ radii in a 16-bit linear-light pipeline, accumulated additively and compressed
 with a Reinhard tone curve, so the halo keeps a smooth gradient instead of
 saturating into a flat cloud. Strength acts as exposure, scaling the linear
 emission before tone mapping. It is still an alpha-blended raster effect rather
-than a true HDR additive clone of After Effects Deep Glow; separate glow
-colour/alpha tags are not implemented yet.
+than a true HDR additive clone of After Effects Deep Glow.
 
 The \rgb tag shifts the red and blue channels of the text in opposite
 directions (chromatic aberration / glitch). \rgb4 and \rgb(4) are
@@ -202,3 +203,14 @@ Dialogue: 2,...,{\pos(320,180)\1vc(...)\rgrad1}WWWWW  gradient shows inside TEXT
   included); a blur or glow on the matte softens the mask edge accordingly.
 - Everything animates per frame as usual, so moving or \t-transformed mattes
   and effects stay in sync.
+
+Editor integration (tag metadata)
+=====
+
+Builds write `vsfiltermod-tags.json` next to `VSFilterMod.dll`: a UTF-8 JSON
+document (`version`/`renderer`/`tags`, each tag carrying `name`, `signature`
+and a one-line `help`) describing this build's extension tags. Subtitle
+editors can merge it into autocompletion with plain file IO, or look up the
+identical document through the `csri_typesub_tags_json()` plugin export.
+Either channel only has to be implemented once - adding or updating tags
+never requires a synchronous editor release.
