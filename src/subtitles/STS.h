@@ -109,6 +109,7 @@ public:
     // matrix computed at parse time; posterize 0/1 = off, N>=2 quantises
     // each channel to N levels.
     int         hueActive;
+    double      hueDeg;
     int         hueM[9];
     int         posterize;
 
@@ -325,6 +326,11 @@ public:
     double      mod_dissolveAmount;
     double      mod_dissolveSeed;
     double      mod_dissolveSize;
+    double      mod_fillProg;
+    double      mod_fillDir;
+    double      mod_fillMode;
+    double      mod_fillSpeed;
+    double      mod_fillFeather;
     double      mod_assembleAmount;
     double      mod_assembleSeed;
     double      mod_assembleSize;
