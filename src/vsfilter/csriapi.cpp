@@ -471,7 +471,7 @@ CSRIAPI const char *csri_typesub_tags_json(void)
     },
     {
       "name": "ripple",
-      "signature": "\\ripple([amp[,freq[,speed]]])",
+      "signature": "\\ripple([amp[,freq[,speed[,cx,cy]]]])",
       "help": "水波纹水平剪切，幅度/波长像素/波速每秒，0关闭"
     },
     {

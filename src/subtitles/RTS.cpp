@@ -222,14 +222,47 @@ static inline void OverPixel(unsigned int* drow, int dx, unsigned int spx)
  * amp/freq are output pixels, phase in waves. The iteration region expands
  * by the amplitude so displaced ink is never clipped. */
 static void CompositeRippleCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
-                                  const CRect& bbox, double amp, double freq, double phaseWaves)
+                                  const CRect& bbox, double amp, double freq, double phaseWaves,
+                                  double cxpx, double cypx)
 {
     if(bbox.IsRectEmpty() || amp == 0 || freq == 0) return;
+    const bool radial = cxpx > -1e300;
     const int margin = (int)(amp < 0 ? -amp : amp) + 2;
     const int left = (std::max)(0, (int)bbox.left - margin);
     const int right = (std::min)((int)spd.w, (int)bbox.right + margin);
-    const int top = (std::max)(0, (int)bbox.top - 2);
-    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom + 2);
+    const int vmargin = radial ? margin : 2;
+    const int top = (std::max)(0, (int)bbox.top - vmargin);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom + vmargin);
+    if(radial)
+    {
+        /* circular water ripple emanating from (cxpx,cypx): displacement
+         * along the radial direction, magnitude amp*sin(2*pi*(r/freq - phase)). */
+        for(int y = top; y < bottom; y++)
+        {
+            unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+            for(int x = left; x < right; x++)
+            {
+                const double dx = (double)x - cxpx;
+                const double dy = (double)y - cypx;
+                const double r = sqrt(dx * dx + dy * dy);
+                unsigned int spx;
+                if(r < 0.5)
+                {
+                    spx = GatherBilinear(scratch, spd.w, spd.h, x << 8, y << 8);
+                }
+                else
+                {
+                    const double theta = 2.0 * 3.14159265358979323846 * (r / freq - phaseWaves);
+                    const double w = amp * sin(theta) / r;
+                    const int duq8 = (int)floor(dx * w * 256.0 + 0.5);
+                    const int dvq8 = (int)floor(dy * w * 256.0 + 0.5);
+                    spx = GatherBilinear(scratch, spd.w, spd.h, (x << 8) + duq8, (y << 8) + dvq8);
+                }
+                OverPixel(drow, x, spx);
+            }
+        }
+        return;
+    }
     for(int y = top; y < bottom; y++)
     {
         const double yrel = (double)(y - bbox.top);
@@ -3479,6 +3512,8 @@ CSubtitle::CSubtitle()
     m_rippleAmp = 0;
     m_rippleFreq = 32;
     m_rippleSpeed = 1;
+    m_rippleCx = -1.0e300;
+    m_rippleCy = -1.0e300;
     m_furAmount = 0;
     m_furSpeed = 8;
     m_tearAmount = 0;
@@ -5773,6 +5808,8 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 style.mod_rippleAmp = 4;
                 style.mod_rippleFreq = 32;
                 style.mod_rippleSpeed = 1;
+                style.mod_rippleCx = -1.0e300;
+                style.mod_rippleCy = -1.0e300;
             }
             else
             {
@@ -5786,12 +5823,21 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 style.mod_rippleAmp = na;
                 style.mod_rippleFreq = nf > 4 ? nf : 4;
                 style.mod_rippleSpeed = ns;
+                /* cx,cy (event-bbox UV) switch to radial mode: circular waves
+                 * emanating from that center. both must be present. */
+                if(params.GetCount() > 4)
+                {
+                    style.mod_rippleCx = wcstod(params[3], NULL);
+                    style.mod_rippleCy = wcstod(params[4], NULL);
+                }
             }
             if(sub)
             {
                 sub->m_rippleAmp = style.mod_rippleAmp;
                 sub->m_rippleFreq = style.mod_rippleFreq;
                 sub->m_rippleSpeed = style.mod_rippleSpeed;
+                sub->m_rippleCx = style.mod_rippleCx;
+                sub->m_rippleCy = style.mod_rippleCy;
             }
 #endif
         }
@@ -8176,8 +8222,12 @@ STDMETHODIMP CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, d
                 /* patch m037. the rippled resample replaces the main copy.
                  * phase advances in waves per second. */
                 const double phaseWaves = s->m_rippleSpeed * ((double)t / 1000.0);
+                const bool radial = s->m_rippleCx > -1e300;
+                const double cxpx = radial ? localBBox.left + s->m_rippleCx * localBBox.Width() : 0.0;
+                const double cypx = radial ? localBBox.top + s->m_rippleCy * localBBox.Height() : 0.0;
                 CompositeRippleCanvas(evtPixels, spd, localBBox, s->m_rippleAmp,
-                                      s->m_rippleFreq > 0 ? s->m_rippleFreq : 32.0, phaseWaves);
+                                      s->m_rippleFreq > 0 ? s->m_rippleFreq : 32.0, phaseWaves,
+                                      radial ? cxpx : -1.0e300, cypx);
                 const int margin = (int)(s->m_rippleAmp + 0.5) + 2;
                 CRect clipped(localBBox);
                 clipped.left -= margin; clipped.right += margin;
