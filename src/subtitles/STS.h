@@ -307,6 +307,16 @@ public:
     double mod_mblurAngle;
     double mod_bevelSize;
     double mod_bevelStrength;
+    double      mod_bevelAngle;
+    double      mod_bevelHiCol;
+    double      mod_bevelShCol;
+    double      mod_ishadDepth;
+    double      mod_ishadAngle;
+    double      mod_ishadDist;
+    double      mod_ishadSoft;
+    double      mod_glassThick;
+    double      mod_glassSpec;
+    double      mod_glassAngle;
     // patch m017. arc text
     int         mod_pathEnabled;
     CStringW    mod_pathStr;
