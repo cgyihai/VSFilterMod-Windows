@@ -3361,6 +3361,11 @@ void STSStyle::SetDefault()
     mod_fillMode = 0;
     mod_fillSpeed = 0;
     mod_fillFeather = 0;
+    mod_halftoneSize = 0;
+    mod_halftoneAngle = 45;
+    mod_halftoneShape = 0;
+    mod_halftoneDensity = 100;
+    mod_halftoneSeed = 0;
     mod_texType = 0;
     mod_texDensity = 0;
     mod_texScale = 8;
@@ -3499,6 +3504,11 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_fillMode == s.mod_fillMode
            && mod_fillSpeed == s.mod_fillSpeed
            && mod_fillFeather == s.mod_fillFeather
+           && mod_halftoneSize == s.mod_halftoneSize
+           && mod_halftoneAngle == s.mod_halftoneAngle
+           && mod_halftoneShape == s.mod_halftoneShape
+           && mod_halftoneDensity == s.mod_halftoneDensity
+           && mod_halftoneSeed == s.mod_halftoneSeed
            && mod_texType == s.mod_texType
            && mod_texDensity == s.mod_texDensity
            && mod_texScale == s.mod_texScale
@@ -3664,6 +3674,11 @@ void STSStyle::mod_CopyStyleFrom(STSStyle& s)
     mod_fillMode = s.mod_fillMode;
     mod_fillSpeed = s.mod_fillSpeed;
     mod_fillFeather = s.mod_fillFeather;
+    mod_halftoneSize = s.mod_halftoneSize;
+    mod_halftoneAngle = s.mod_halftoneAngle;
+    mod_halftoneShape = s.mod_halftoneShape;
+    mod_halftoneDensity = s.mod_halftoneDensity;
+    mod_halftoneSeed = s.mod_halftoneSeed;
     mod_texType = s.mod_texType;
     mod_texDensity = s.mod_texDensity;
     mod_texScale = s.mod_texScale;
