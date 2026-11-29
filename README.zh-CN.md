@@ -1,5 +1,7 @@
 [English](README.md) | **简体中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
 
+📖 **[特效标签使用文档](USAGE.zh-CN.md)** | [Effect Tag Usage Guide](USAGE.md)
+
 使用方法
 =====
 

@@ -26,5 +26,11 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem Bundle the usage documentation next to the DLL (repo root is two levels
+rem up from the project directory). Missing files are not fatal.
+for %%F in (USAGE.md USAGE.zh-CN.md) do (
+    if exist "%~1..\..\%%F" copy /y "%~1..\..\%%F" "%~2%%F" >nul
+)
+
 endlocal
 exit /b 0
