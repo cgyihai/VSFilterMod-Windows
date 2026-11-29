@@ -81,7 +81,7 @@ Deep Glow 那种真正的 HDR 加性克隆。
 任何裁剪；矢量裁剪蒙版在解析后只模糊一次，因此所有绘制路径都继承
 柔化边缘。
 
-### `\extrude(depth[,angle])` — 立体挤出
+### `\extrude(depth[,angle[,color[,fade]]])` — 立体挤出
 
 沿挤出方向以 1px 步长绘制每个字形的阴影色副本（默认为屏幕坐标系
 45 度），形成实体侧面。颜色/透明度跟随阴影样式（`\4c`/`\4a`）；
@@ -142,7 +142,7 @@ overlay 包围盒处重新开始纹理，因此平铺图像在行内所有词之
 半径输出像素（0 = bbox 较小边一半）。透镜外内容恒等不变，amount 支持
 `\t` 动画——动画它即液态缩放转场。
 
-### `\tear([amount[,seed]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — 撕裂/消散/聚散
+### `\tear([amount[,seed[,count]]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — 撕裂/消散/聚散
 
 `\tear` 将事件沿锯齿噪声竖缝分成两片，分离 amount 输出像素（裸标签 = 20，
 `\tear(0)` 闭合裂缝）。`\dissolve` 方块按噪声顺序消失 amount 百分比（裸标签 = 50，
