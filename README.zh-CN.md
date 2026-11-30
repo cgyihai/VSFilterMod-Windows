@@ -308,3 +308,9 @@ UTF-8 JSON 文档（`version`/`renderer`/`tags`，每个标签带 `name`、
 用普通文件 IO 把它并入自动补全，或通过 `csri_typesub_tags_json()`
 插件导出获取同一份文档。任一通道都只需实现一次——新增或更新标签
 永远不需要编辑器同步发版。
+
+### `\led(cols,rows[,size[,shape[,glow]]])` — LED 灯珠矩阵
+
+把文字重构成交通灯式圆形/方形灯珠。`cols`/`rows` 分别控制横向与竖向
+灯珠数量，`size` 为灯珠直径（0 自动）；内置光晕可用 `\glowc` 染色、
+glow 0 关闭。它是离散灯珠重构，与 `\crt` 扫描线完全不同。`\led0` 关闭。
