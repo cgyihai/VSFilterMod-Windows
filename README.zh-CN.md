@@ -309,6 +309,12 @@ UTF-8 JSON 文档（`version`/`renderer`/`tags`，每个标签带 `name`、
 插件导出获取同一份文档。任一通道都只需实现一次——新增或更新标签
 永远不需要编辑器同步发版。
 
+### `\contour(width[,gap[,count]])` / `\stripe(width[,gap[,angle[,count[,mode]]]])` — 线条特效
+
+`\contour` 把文字重建为嵌套轮廓线，粗细、间距、数量可调（O/0 字洞会形成真正嵌套圆环）。
+`\stripe` 用水平/竖直/斜向平行线填充文字，粗细、间距、方向、居中数量可调；
+间隙可透明，也可用副色垫底形成双色条纹字。
+
 ### `\led(cols,rows[,size[,shape[,glow]]])` — LED 灯珠矩阵
 
 把文字重构成交通灯式圆形/方形灯珠。`cols`/`rows` 分别控制横向与竖向
