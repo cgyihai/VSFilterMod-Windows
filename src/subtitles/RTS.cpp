@@ -7057,14 +7057,14 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         }
         else if(cmd == L"fscx")
         {
-            double n = CalcAnimation(wcstol(p, NULL, 10), style.fontScaleX, fAnimate);
+            double n = CalcAnimation(wcstod(p, NULL), style.fontScaleX, fAnimate);
             style.fontScaleX = !p.IsEmpty()
                                ? ((n < 0) ? 0 : n)
                                    : org.fontScaleX;
         }
         else if(cmd == L"fscy")
         {
-            double n = CalcAnimation(wcstol(p, NULL, 10), style.fontScaleY, fAnimate);
+            double n = CalcAnimation(wcstod(p, NULL), style.fontScaleY, fAnimate);
             style.fontScaleY = !p.IsEmpty()
                                ? ((n < 0) ? 0 : n)
                                    : org.fontScaleY;
@@ -7106,12 +7106,12 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             {
                 if(p[0] == '-' || p[0] == '+')
                 {
-                    double n = CalcAnimation(style.fontSize + style.fontSize * wcstol(p, NULL, 10) / 10, style.fontSize, fAnimate);
+                    double n = CalcAnimation(style.fontSize + style.fontSize * wcstod(p, NULL) / 10, style.fontSize, fAnimate);
                     style.fontSize = (n > 0) ? n : org.fontSize;
                 }
                 else
                 {
-                    double n = CalcAnimation(wcstol(p, NULL, 10), style.fontSize, fAnimate);
+                    double n = CalcAnimation(wcstod(p, NULL), style.fontSize, fAnimate);
                     style.fontSize = (n > 0) ? n : org.fontSize;
                 }
             }
